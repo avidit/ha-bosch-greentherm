@@ -1,0 +1,22 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Bosch Greentherm (local)",
+        "description": "Connect to your water heater's local API.\n\nHost: the heater's IP (e.g. 192.168.1.19) or its mDNS name (waterheater-XXXXXX.local, where XXXXXX is the last 6 of its MAC).\nUser ID: the gateway 'User ID' printed on the sticker.\nPersonal password: the password you set in the Bosch Water app.",
+        "data": {
+          "host": "Host (IP or waterheater-XXXXXX.local)",
+          "user_id": "User ID",
+          "password": "Personal password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect. Check the host/network and that the heater is on your LAN.",
+      "invalid_auth": "Authentication failed. Check the User ID and the personal password set in the app."
+    },
+    "abort": {
+      "already_configured": "This heater is already configured."
+    }
+  }
+}
