@@ -34,3 +34,6 @@ POLL_PATHS = [
     PATH_HOURS,
     PATH_CYCLES,
 ]
+
+# Paths the heater may answer with HTTP 5xx; a failure here must not fail the poll
+OPTIONAL_PATHS = frozenset({PATH_HOURS, PATH_CYCLES})

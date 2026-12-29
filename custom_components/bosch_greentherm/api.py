@@ -13,8 +13,11 @@ from __future__ import annotations
 import base64
 import http.client
 import json
+import logging
 import ssl
 from typing import Any
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class BoschAuthError(Exception):
@@ -23,6 +26,10 @@ class BoschAuthError(Exception):
 
 class BoschConnectionError(Exception):
     """Raised on network/TLS/parse failures."""
+
+
+class BoschEndpointError(BoschConnectionError):
+    """Raised when the heater answers a single endpoint with an HTTP 5xx error."""
 
 
 def _build_context() -> ssl.SSLContext:
@@ -73,6 +80,8 @@ class BoschGreenthermApi:
             raw = resp.read()
             if resp.status in (401, 403):
                 raise BoschAuthError(f"HTTP {resp.status} for {path}")
+            if resp.status >= 500:
+                raise BoschEndpointError(f"HTTP {resp.status} for {path}")
             if resp.status >= 400:
                 raise BoschConnectionError(f"HTTP {resp.status} for {path}")
             if not raw:
@@ -89,8 +98,28 @@ class BoschGreenthermApi:
         data = self.request(path)
         return None if data is None else data.get("value")
 
-    def get_many(self, paths: list[str]) -> dict[str, dict[str, Any] | None]:
-        return {p: self.request(p) for p in paths}
+    def get_many(
+        self, paths: list[str], optional: frozenset[str] = frozenset()
+    ) -> dict[str, dict[str, Any] | None]:
+        """Fetch several paths.
+
+        A 5xx from a path listed in ``optional`` yields None for that path instead of
+        failing the whole poll. If every path fails, the first error is raised.
+        """
+        result: dict[str, dict[str, Any] | None] = {}
+        first_error: BoschConnectionError | None = None
+        for path in paths:
+            try:
+                result[path] = self.request(path)
+            except BoschEndpointError as err:
+                if path not in optional:
+                    raise
+                _LOGGER.debug("Optional path %s unavailable: %s", path, err)
+                result[path] = None
+                first_error = first_error or err
+        if first_error and all(v is None for v in result.values()):
+            raise first_error
+        return result
 
     def set_value(self, path: str, value: Any) -> None:
         self.request(path, value=value)
