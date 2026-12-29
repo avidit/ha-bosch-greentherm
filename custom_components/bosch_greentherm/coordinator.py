@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import BoschAuthError, BoschConnectionError, BoschGreenthermApi
-from .const import DEFAULT_SCAN_INTERVAL, DOMAIN, POLL_PATHS
+from .const import DEFAULT_SCAN_INTERVAL, DOMAIN, OPTIONAL_PATHS, POLL_PATHS
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -30,7 +30,9 @@ class BoschGreenthermCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any] 
 
     async def _async_update_data(self) -> dict[str, dict[str, Any] | None]:
         try:
-            return await self.hass.async_add_executor_job(self.api.get_many, POLL_PATHS)
+            return await self.hass.async_add_executor_job(
+                self.api.get_many, POLL_PATHS, OPTIONAL_PATHS
+            )
         except BoschAuthError as err:
             # trigger reauth flow
             raise UpdateFailed(f"Authentication failed: {err}") from err
